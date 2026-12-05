@@ -1,0 +1,127 @@
+---
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+import timezone from "dayjs/plugin/timezone";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { toTransitionName } from "@/utils/toTransitionName";
+import { getReadingTime } from "@/utils/readingTime";
+import { resolveTimezone } from "@/utils/resolveTimezone";
+import { getCategoryMeta } from "@/config/taxonomy";
+import config from "@/config";
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+type Props = {
+  variant?: "h2" | "h3";
+} & CollectionEntry<"posts">;
+
+const { variant: Heading = "h2", id, data, body, filePath } = Astro.props;
+
+const {
+  title,
+  description,
+  pubDatetime,
+  modDatetime,
+  timezone: postTimezone,
+  category,
+  series,
+  seriesOrder,
+  cover,
+} = data;
+
+const postUrl = getPostUrl(id, filePath, Astro.currentLocale);
+const categoryMeta = getCategoryMeta(category);
+const readingTime = getReadingTime(body ?? "");
+
+const isModified = modDatetime && modDatetime > pubDatetime;
+const displayDate = dayjs(isModified ? modDatetime : pubDatetime)
+  .tz(resolveTimezone(postTimezone ?? config.site.timezone))
+  .format("YYYY-MM-DD");
+---
+
+<li class="group h-full list-none">
+  <article
+    class="border-border bg-background hover:border-accent/60 relative flex h-full flex-col overflow-hidden rounded-xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+  >
+    <div class="bg-muted relative aspect-video w-full overflow-hidden">
+      {
+        cover ? (
+          <Image
+            src={cover}
+            alt={title}
+            widths={[400, 800]}
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div
+            class:list={[
+              "flex h-full w-full items-center justify-center select-none",
+              categoryMeta.gradientClass,
+            ]}
+            aria-hidden="true"
+          >
+            <span class="font-mono text-3xl font-bold tracking-widest opacity-80">
+              {categoryMeta.badgeText}
+            </span>
+          </div>
+        )
+      }
+      {
+        series && seriesOrder !== undefined && (
+          <span class="bg-background/85 text-foreground border-border/80 absolute top-2.5 right-2.5 rounded-md border px-2 py-0.5 font-mono text-xs font-medium backdrop-blur-sm">
+            Part {seriesOrder}
+          </span>
+        )
+      }
+    </div>
+
+    <div class="flex flex-1 flex-col p-4">
+      <div class="mb-2 flex flex-wrap items-center gap-1.5 text-xs">
+        <span
+          class:list={[
+            "inline-flex items-center rounded-md px-2 py-0.5 font-medium",
+            categoryMeta.chipClass,
+          ]}
+        >
+          {categoryMeta.label}
+        </span>
+        {
+          series && (
+            <span class="bg-muted/80 text-muted-foreground inline-flex items-center rounded-md px-2 py-0.5 font-medium">
+              {series}
+            </span>
+          )
+        }
+      </div>
+
+      <Heading
+        transition:name={toTransitionName(id)}
+        class="text-foreground group-hover:text-accent line-clamp-2 text-lg leading-snug font-semibold transition-colors"
+      >
+        <a
+          href={postUrl}
+          class="after:absolute after:inset-0 focus-visible:outline-none"
+        >
+          {title}
+        </a>
+      </Heading>
+
+      <p
+        class="text-muted-foreground mt-2 line-clamp-2 text-sm leading-relaxed"
+      >
+        {description}
+      </p>
+
+      <div
+        class="text-muted-foreground mt-auto flex items-center justify-between pt-4 text-xs"
+      >
+        <time datetime={displayDate}>{displayDate}</time>
+        <span>{readingTime}</span>
+      </div>
+    </div>
+  </article>
+</li>

@@ -1,0 +1,21 @@
+---
+// Rendered right before </body> on every page. Add your own scripts
+// or widgets here. This file is yours: AstroPaper never changes it
+// after release.
+import config from "@/config";
+
+const cfToken = config.analytics.cloudflareToken.trim();
+const shouldLoadCfAnalytics = Boolean(import.meta.env.PROD && cfToken);
+const cfBeaconConfig = JSON.stringify({ token: cfToken, spa: true });
+---
+
+{
+  shouldLoadCfAnalytics && (
+    <script
+      is:inline
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon={cfBeaconConfig}
+    />
+  )
+}

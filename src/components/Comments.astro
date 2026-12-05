@@ -1,0 +1,115 @@
+---
+import config from "@/config";
+
+const { giscus } = config;
+const isConfigured = Boolean(
+  giscus.enable && giscus.repo && giscus.repoId && giscus.categoryId
+);
+const showDevHint = Boolean(
+  giscus.enable && !isConfigured && import.meta.env.DEV
+);
+---
+
+{
+  isConfigured && (
+    <section
+      id="giscus-comments"
+      data-pagefind-ignore
+      class="mt-10"
+      aria-label="Comments"
+      data-repo={giscus.repo}
+      data-repo-id={giscus.repoId}
+      data-category={giscus.category}
+      data-category-id={giscus.categoryId}
+      data-mapping={giscus.mapping}
+      data-lang={giscus.lang}
+    />
+  )
+}
+
+{
+  showDevHint && (
+    <div
+      data-pagefind-ignore
+      class="border-border text-muted-foreground mt-10 rounded-lg border border-dashed p-4 text-sm"
+    >
+      Giscus TODO: fill <code>repoId</code> &amp; <code>categoryId</code> in{" "}
+      <code>astro-paper.config.ts</code> (see M-01 / M-02).
+    </div>
+  )
+}
+
+<script>
+  function getCurrentGiscusTheme() {
+    return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  }
+
+  function syncGiscusTheme() {
+    const iframe = document.querySelector<HTMLIFrameElement>(
+      "iframe.giscus-frame"
+    );
+    if (!iframe?.contentWindow) return;
+    iframe.contentWindow.postMessage(
+      {
+        giscus: {
+          setConfig: {
+            theme: getCurrentGiscusTheme(),
+          },
+        },
+      },
+      "https://giscus.app"
+    );
+  }
+
+  function mountGiscus() {
+    const container = document.getElementById("giscus-comments");
+    if (!container) return;
+
+    container.innerHTML = "";
+    const script = document.createElement("script");
+    script.src = "https://giscus.app/client.js";
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    script.setAttribute("data-repo", container.dataset.repo ?? "");
+    script.setAttribute("data-repo-id", container.dataset.repoId ?? "");
+    script.setAttribute("data-category", container.dataset.category ?? "");
+    script.setAttribute("data-category-id", container.dataset.categoryId ?? "");
+    script.setAttribute(
+      "data-mapping",
+      container.dataset.mapping ?? "pathname"
+    );
+    script.setAttribute("data-strict", "0");
+    script.setAttribute("data-reactions-enabled", "1");
+    script.setAttribute("data-emit-metadata", "0");
+    script.setAttribute("data-input-position", "top");
+    script.setAttribute("data-theme", getCurrentGiscusTheme());
+    script.setAttribute("data-lang", container.dataset.lang ?? "zh-CN");
+    script.setAttribute("data-loading", "lazy");
+
+    container.appendChild(script);
+  }
+
+  const win = window as unknown as {
+    __giscusObserver?: MutationObserver;
+    __giscusBound?: boolean;
+  };
+
+  if (document.getElementById("giscus-comments")) {
+    if (!win.__giscusObserver) {
+      win.__giscusObserver = new MutationObserver(() => {
+        syncGiscusTheme();
+      });
+      win.__giscusObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"],
+      });
+    }
+
+    if (!win.__giscusBound) {
+      win.__giscusBound = true;
+      document.addEventListener("astro:page-load", mountGiscus);
+    }
+
+    mountGiscus();
+  }
+</script>

@@ -1,0 +1,33 @@
+---
+// Rendered on each post page, after the share links and before the
+// previous/next links.
+import type { CollectionEntry } from "astro:content";
+import Comments from "@/components/Comments.astro";
+import config from "@/config";
+
+type Props = {
+  post: CollectionEntry<"posts">;
+};
+
+const { post } = Astro.props;
+const { giscus } = config;
+const isConfigured = Boolean(
+  giscus.enable && giscus.repo && giscus.repoId && giscus.categoryId
+);
+const showDevHint = Boolean(
+  giscus.enable && !isConfigured && import.meta.env.DEV
+);
+---
+
+{!post.data.draft && isConfigured && <Comments />}
+{
+  !post.data.draft && showDevHint && (
+    <div
+      data-pagefind-ignore
+      class="border-border text-muted-foreground mt-10 rounded-lg border border-dashed p-4 text-sm"
+    >
+      Giscus TODO: fill <code>repoId</code> &amp; <code>categoryId</code> in{" "}
+      <code>astro-paper.config.ts</code> (see M-01 / M-02).
+    </div>
+  )
+}
